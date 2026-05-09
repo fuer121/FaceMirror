@@ -6,7 +6,7 @@ The current deployment does not require RDS, OSS, CDN, SLB, or a user account sy
 
 ## 1. Server Prerequisites
 
-- Aliyun ECS, Ubuntu 22.04 LTS, 2 vCPU / 4 GB RAM or higher.
+- Aliyun ECS, Linux distribution supported by Node 24 and Nginx (Ubuntu 22.04 LTS or Alibaba Cloud Linux 3 are both valid), 2 vCPU / 4 GB RAM or higher.
 - System disk: 40 GB or higher.
 - Public bandwidth: 3 Mbps or higher for early usage.
 - Security group opens only: `22`, `80`, `443`.
@@ -17,8 +17,19 @@ Install runtime packages:
 ```bash
 sudo apt update
 sudo apt install -y git nginx curl ca-certificates
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
-sudo apt install -y nodejs
+if command -v apt >/dev/null 2>&1; then
+  sudo apt update
+  sudo apt install -y git nginx curl ca-certificates
+  curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+  sudo apt install -y nodejs
+elif command -v dnf >/dev/null 2>&1; then
+  sudo dnf install -y git nginx curl ca-certificates
+  curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash -
+  sudo dnf install -y nodejs
+else
+  echo "Unsupported package manager. Install Node.js 24, Nginx, Git manually."
+  exit 1
+fi
 sudo npm install -g pm2
 node -v
 npm -v
@@ -208,3 +219,107 @@ When single-server files are no longer enough:
 - Set `DATABASE_URL` to enable Postgres repositories.
 - Set `STORAGE_DRIVER=oss` and `ALIYUN_OSS_*` to move uploads/renders to OSS.
 - Keep this ECS minimal plan as the v1 baseline until the need for multi-instance scaling is real.
+
+## 11. Standard Iteration Workflow (Test + Production Coexistence)
+
+This section is the canonical deployment workflow for feature iteration under coexistence of local test and ECS production.
+
+### Branch strategy
+
+- Keep `main` always releasable.
+- New requirements start from a short-lived feature branch: `codex/<feature-name>`.
+- Do not develop directly on `main`.
+
+### Stage A: Local development and validation
+
+- Develop and self-test in local environment first.
+- Start local services:
+
+```bash
+npm run dev:server
+npm run dev:web
+```
+
+- Validate at minimum:
+  - Feature behavior and UI states
+  - `/redeem` admin flow
+  - Upload -> redeem -> render chain
+- Run quality gate:
+
+```bash
+npm run check
+```
+
+### Stage B: Push feature branch
+
+- Commit local verified changes.
+- Push feature branch to remote:
+
+```bash
+git push origin codex/<feature-name>
+```
+
+### Stage C: ECS pre-release verification
+
+- On ECS, deploy the same feature branch and verify in production-like runtime:
+
+```bash
+cd /srv/facemirror/current
+git fetch --all
+git checkout codex/<feature-name>
+npm ci
+npm run check
+set -a
+. /srv/facemirror/shared/.env
+set +a
+pm2 restart facemirror-server --update-env
+```
+
+- Verify:
+  - `http://<ecs-ip-or-domain>/`
+  - `http://<ecs-ip-or-domain>/redeem`
+  - Upload and one render success
+  - Redemption code and analytics data persistence after PM2 restart
+
+### Stage D: Release to production (`main`)
+
+- After acceptance, merge branch to `main`.
+- On ECS:
+
+```bash
+cd /srv/facemirror/current
+git fetch --all
+git checkout main
+git pull
+npm ci
+npm run check
+set -a
+. /srv/facemirror/shared/.env
+set +a
+pm2 restart facemirror-server --update-env
+```
+
+### Stage E: Post-release smoke check
+
+- Validate:
+  - homepage load
+  - `/redeem` login
+  - code generation/redeem
+  - upload -> render
+  - analytics overview visibility
+
+### Rollback baseline
+
+- Roll back code only; keep `DATA_DIR` unchanged.
+- Use previous stable commit/branch and restart PM2:
+
+```bash
+cd /srv/facemirror/current
+git checkout <stable-commit-or-branch>
+npm ci
+npm run check
+set -a
+. /srv/facemirror/shared/.env
+set +a
+pm2 restart facemirror-server --update-env
+```

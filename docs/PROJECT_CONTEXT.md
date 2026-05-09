@@ -1,6 +1,6 @@
 # FaceMirror Project Context
 
-Last updated: 2026-05-05
+Last updated: 2026-05-06
 
 This document is the canonical source of truth for current project state, runtime decisions, integration details, and next-step planning. Do not rely on chat history as the source of truth. When project-critical facts change, update this file in the same change set.
 
@@ -277,13 +277,56 @@ Canonical deployment runbook: `docs/DEPLOYMENT.md`.
 
 Current production target:
 
-- Aliyun ECS single server, Ubuntu 22.04.
+- Aliyun ECS single server (Ubuntu 22.04 or Alibaba Cloud Linux 3).
 - Nginx serves `apps/web/dist`.
 - PM2 runs `apps/server/dist/index.js` on `127.0.0.1:8787`.
 - Production data is stored on the ECS disk under `DATA_DIR=/srv/facemirror/shared/server-data`.
 - No RDS/Postgres/OSS/CDN/SLB is required for the current v1 deployment.
 - User-side state remains in H5 `localStorage`; no user registration or login is planned for v1.
 - First production launch starts from an empty `server-data` directory; local development data is not migrated.
+
+## Standard Iteration SOP (Local Test + Production Coexistence)
+
+This SOP is mandatory for all upcoming feature iterations.
+
+1. Branching:
+- Start each requirement from `main` into `codex/<feature-name>`.
+- Keep `main` deployment-ready at all times.
+
+2. Local implementation and validation:
+- Implement and verify in local development environment first.
+- Minimum local check scope:
+  - target feature behavior
+  - key UI states
+  - `/redeem` flow (admin login, code generation/redeem if impacted)
+  - upload -> render chain if generation-related
+- Run:
+```bash
+npm run check
+```
+
+3. Feature branch delivery:
+- Commit and push branch only after local validation passes.
+- Use feature branch URL/build for internal review.
+
+4. ECS pre-release verification:
+- Deploy the same feature branch on ECS before production merge.
+- Run runtime validation on ECS public URL:
+  - homepage and `/redeem` accessible
+  - at least one end-to-end generation succeeds
+  - data persistence works after PM2 restart
+
+5. Production release:
+- Merge verified feature branch to `main`.
+- Deploy `main` to ECS.
+- Execute post-release smoke checks.
+
+6. Rollback rule:
+- Rollback code only; never wipe `DATA_DIR`.
+- `DATA_DIR=/srv/facemirror/shared/server-data` remains persistent across releases.
+
+7. Documentation rule:
+- Any change to runtime flow, deployment path, storage mode, or security constraints must update this file and `docs/DEPLOYMENT.md` in the same change set.
 
 Production storage switches:
 

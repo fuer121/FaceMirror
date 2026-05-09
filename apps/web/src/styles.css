@@ -164,10 +164,11 @@ button {
 .hero-copy h1 {
   margin: 0;
   font-family: "Noto Serif SC", serif;
-  font-size: clamp(2.9rem, 7vw, 4rem);
+  font-size: clamp(2.5rem, 6vw, 4rem);
   line-height: 1.08;
   letter-spacing: 0.04em;
   color: #26313c;
+  max-width: min(92vw, 760px);
   text-shadow: 0 10px 30px rgba(80, 99, 120, 0.08);
 }
 
@@ -177,6 +178,21 @@ button {
   font-size: clamp(1rem, 3vw, 1.28rem);
   line-height: 1.5;
   letter-spacing: 0.14em;
+}
+
+.hero-inline-pill {
+  display: inline-block;
+  width: clamp(48px, 7.5vw, 72px);
+  height: clamp(18px, 2.8vw, 26px);
+  margin: 0 0.22em;
+  border-radius: 999px;
+  vertical-align: middle;
+  background:
+    radial-gradient(circle at 18% 32%, rgba(255, 255, 255, 0.88), transparent 48%),
+    linear-gradient(120deg, rgba(var(--theme-rgb), 0.55), rgba(240, 203, 178, 0.52));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.64),
+    0 8px 20px rgba(85, 124, 174, 0.18);
 }
 
 .eyebrow {
@@ -283,11 +299,7 @@ button {
 }
 
 .mode-card small {
-  grid-column: 2;
-  margin-top: -8px;
-  color: var(--theme-deep);
-  font-size: 0.82rem;
-  font-weight: 800;
+  display: none;
 }
 
 .console-stage {
@@ -442,25 +454,19 @@ button {
   z-index: 1;
   display: grid;
   place-items: center;
-  gap: 8px;
+  gap: 0;
   text-align: center;
   color: rgba(39, 48, 57, 0.78);
   text-shadow: 0 12px 28px rgba(91, 114, 143, 0.12);
 }
 
-.result-waiting strong {
-  font-family: "Noto Serif SC", serif;
-  font-size: clamp(1.6rem, 4.2vw, 2.25rem);
-  line-height: 1.12;
-  letter-spacing: 0.05em;
-}
-
 .result-waiting p {
   margin: 0;
   color: #68727c;
-  font-size: clamp(0.88rem, 2.5vw, 1.06rem);
+  font-size: clamp(0.84rem, 2.3vw, 0.96rem);
   line-height: 1.45;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .empty-block {
@@ -586,25 +592,29 @@ button {
 .poster-panel {
   position: relative;
   z-index: 1;
-  width: min(100%, 620px);
-  padding: 12px;
+  width: min(100%, 520px);
+  max-height: calc(100% - 24px);
+  padding: 10px;
   border-radius: 30px;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(8px);
 }
 
 .poster-link {
-  display: block;
+  display: grid;
+  place-items: center;
   color: inherit;
   text-decoration: none;
+  max-height: 100%;
 }
 
 .poster-image {
   width: 100%;
+  height: auto;
+  max-height: calc(100vh - 280px);
   display: block;
-  aspect-ratio: 1 / 1;
   border-radius: 24px;
-  object-fit: cover;
+  object-fit: contain;
   box-shadow: 0 22px 50px rgba(45, 56, 65, 0.18);
 }
 
@@ -647,9 +657,9 @@ button {
   width: min(100%, 720px);
   min-height: 136px;
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) auto;
+  grid-template-columns: 96px minmax(0, 1fr);
   justify-content: stretch;
-  gap: 24px;
+  gap: 18px;
   padding: 22px 26px;
   border: 1px solid rgba(125, 158, 196, 0.16);
   background:
@@ -705,35 +715,23 @@ button {
 
 .upload-copy {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   text-align: left;
 }
 
 .upload-copy strong {
   font-family: "Noto Serif SC", serif;
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-size: clamp(1.36rem, 3.4vw, 1.72rem);
   line-height: 1.15;
+  letter-spacing: 0.04em;
+  color: #2c3946;
 }
 
 .upload-copy small {
-  color: var(--muted);
-  font-size: clamp(0.9rem, 2.6vw, 1.02rem);
-  letter-spacing: 0.04em;
-}
-
-.upload-action {
-  align-self: center;
-  padding: 13px 20px;
-  border: 1px solid rgba(var(--theme-rgb), 0.24);
-  border-radius: 999px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(var(--theme-rgb), 0.14)),
-    rgba(255, 255, 255, 0.78);
-  color: var(--theme-deep);
-  font-size: 0.95rem;
-  font-weight: 900;
-  white-space: nowrap;
+  color: #7f8ca0;
+  font-size: clamp(0.86rem, 2.4vw, 0.95rem);
+  letter-spacing: 0.06em;
 }
 
 .selected-preview {
@@ -1510,7 +1508,8 @@ label:focus-within {
   }
 
   .hero-copy h1 {
-    font-size: clamp(2.55rem, 9vw, 3.25rem);
+    font-size: clamp(2.2rem, 8.2vw, 3.15rem);
+    max-width: 92vw;
   }
 
   .hero-copy p {
@@ -1564,17 +1563,13 @@ label:focus-within {
     padding: 28px 30px;
   }
 
-  .result-waiting strong {
-    font-size: clamp(1.4rem, 5vw, 1.75rem);
-  }
-
   .result-waiting p {
     font-size: 0.9rem;
   }
 
   .upload-pill {
     min-height: 104px;
-    grid-template-columns: 62px minmax(0, 1fr) auto;
+    grid-template-columns: 62px minmax(0, 1fr);
     gap: 14px;
     padding: 16px 18px;
     border-radius: 28px;
@@ -1592,11 +1587,6 @@ label:focus-within {
 
   .upload-symbol::after {
     height: 24px;
-  }
-
-  .upload-action {
-    padding: 9px 14px;
-    font-size: 0.86rem;
   }
 
   .selected-preview {
@@ -1661,10 +1651,6 @@ label:focus-within {
 
   .upload-pill {
     grid-template-columns: 54px minmax(0, 1fr);
-  }
-
-  .upload-action {
-    display: none;
   }
 
   .upload-symbol {

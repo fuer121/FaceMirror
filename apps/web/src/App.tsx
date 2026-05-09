@@ -968,7 +968,11 @@ export default function App() {
         <section className="beauty-console" id="upload">
           <div className="console-header">
             <div className="hero-copy">
-              <h1>你的个人美学分析</h1>
+              <h1>
+                你的个人
+                <span className="hero-inline-pill" aria-hidden="true" />
+                美学分析
+              </h1>
               <p>AI 智能分析，发现更美的你</p>
             </div>
           </div>
@@ -988,7 +992,6 @@ export default function App() {
                     <Icon name={card.icon} />
                   </i>
                   <span>{card.title}</span>
-                  {isSelected ? <small>{card.status}</small> : null}
                 </button>
               );
             })}
@@ -1024,8 +1027,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="result-waiting">
-                  <strong>生成结果</strong>
-                  <p>AI 分析将显示在这里</p>
+                  <p>等待生成</p>
                 </div>
               )}
             </div>
@@ -1057,7 +1059,6 @@ export default function App() {
                     <strong>上传照片</strong>
                     <small>单人正脸 · 自然光 · 小于 10MB</small>
                   </span>
-                  <span className="upload-action">选择照片</span>
                 </label>
               </div>
             )}
