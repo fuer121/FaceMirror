@@ -157,6 +157,7 @@ The redemption system gates all image generation credits. Current v1 decisions:
   - Otherwise attempts to redeem `input` as a redemption code and returns `{ mode: "redeemed", usage_token, remaining_credits, total_credits }`.
 - `GET /api/credits`
   - Requires `Authorization: Bearer <usage_token>`.
+  - `usage_token` must not be passed in query parameters.
   - Returns current remaining and total credits for the current device token.
 - `GET /api/redeem/admin/codes`
   - Requires `Authorization: Bearer <admin_token>`.
@@ -171,7 +172,8 @@ The redemption system gates all image generation credits. Current v1 decisions:
   - Supports single and batch generation.
 - `POST /api/redeem/admin/codes/:id/disable`
   - Requires admin token.
-  - Disables a code.
+  - Only `available` codes can be disabled.
+  - Already redeemed codes must remain usable for their bound device token until credits are exhausted.
 - `GET /api/redeem/admin/prompts`
   - Requires admin token.
   - Lists prompt configuration for 色彩分析 / 发型分析 / 穿搭分析 / 妆容分析.
@@ -248,6 +250,14 @@ Current intended behavior:
 
 - Returns the stored job record.
 - Used by `?result=<job_id>` result-page recovery.
+
+### `DELETE /api/result/:id`
+
+Current intended behavior:
+
+- Requires `Authorization: Bearer <admin_token>`.
+- Deletes the stored job record and related local/OSS media.
+- This endpoint is for admin cleanup only; result links are not delete credentials.
 
 ## Model And Provider Decisions
 
@@ -381,6 +391,7 @@ If future work reintroduces text analysis, it must be documented here first, inc
 ## Environment Variables
 
 Secrets must never be committed. Use `apps/server/.env` locally and deployment environment variables in production.
+Private SSH keys, deploy keys, `.pem` files, and cloud credentials must never be committed. If such a key ever enters Git history, treat it as compromised and rotate it.
 
 Important server vars:
 

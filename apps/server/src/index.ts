@@ -222,7 +222,7 @@ app.post("/api/redeem/entry", sensitiveRateLimit, async (req, res) => {
 });
 
 app.get("/api/credits", async (req, res) => {
-  const usageToken = extractBearerToken(req.headers.authorization) || (req.query.usage_token as string | undefined)?.trim();
+  const usageToken = extractBearerToken(req.headers.authorization);
 
   if (!usageToken) {
     res.status(401).json(appError("缺少生成次数凭证。", 401, "CREDITS_REQUIRED"));
@@ -272,14 +272,19 @@ app.post("/api/redeem/admin/codes/:id/disable", sensitiveRateLimit, async (req, 
     return;
   }
 
-  const code = await disableRedeemCode(String(req.params.id));
+  const result = await disableRedeemCode(String(req.params.id));
 
-  if (!code) {
+  if (!result.ok && result.reason === "not_found") {
     res.status(404).json(appError("兑换码不存在。", 404, "REDEEM_CODE_NOT_FOUND"));
     return;
   }
 
-  res.json({ code });
+  if (!result.ok) {
+    res.status(400).json(appError("仅未使用的兑换码允许禁用。", 400, "REDEEM_CODE_NOT_AVAILABLE"));
+    return;
+  }
+
+  res.json({ code: result.code });
 });
 
 app.get("/api/redeem/admin/prompts", sensitiveRateLimit, async (req, res) => {
@@ -584,6 +589,10 @@ app.get("/api/result/:id", async (req, res) => {
 });
 
 app.delete("/api/result/:id", async (req, res) => {
+  if (!requireAdmin(req, res)) {
+    return;
+  }
+
   const record = await getRecord(req.params.id);
 
   if (!record) {
