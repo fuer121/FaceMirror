@@ -752,7 +752,7 @@ function RedeemPage() {
                         <button disabled={!code.code} onClick={() => copyCodeToClipboard(code.code)} type="button">
                           复制
                         </button>
-                        <button disabled={isBusy || code.status === "disabled"} onClick={() => handleDisableCode(code.id)} type="button">
+                        <button disabled={isBusy || code.status !== "available"} onClick={() => handleDisableCode(code.id)} type="button">
                           禁用
                         </button>
                       </div>

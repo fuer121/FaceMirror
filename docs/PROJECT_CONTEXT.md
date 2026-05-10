@@ -1,6 +1,6 @@
 # FaceMirror Project Context
 
-Last updated: 2026-05-06
+Last updated: 2026-05-10
 
 This document is the canonical source of truth for current project state, runtime decisions, integration details, and next-step planning. Do not rely on chat history as the source of truth. When project-critical facts change, update this file in the same change set.
 
@@ -30,7 +30,7 @@ Current supported feature modules:
 - Remote repository: `git@github.com:fuer121/FaceMirror.git`
 - Main branch: `main`
 - Last pushed main baseline: `4a81a43 feat: refine beauty report flow and UI`
-- Current feature branch: `codex/redemption-code-system`
+- Current feature branch: `codex/security-baseline-fixes`
 - Current feature work: Aliyun ECS minimal single-server deployment with local file persistence and H5 local user state.
 - Before any new feature work, check `git status -sb` and preserve unrelated user changes.
 
@@ -157,6 +157,7 @@ The redemption system gates all image generation credits. Current v1 decisions:
   - Otherwise attempts to redeem `input` as a redemption code and returns `{ mode: "redeemed", usage_token, remaining_credits, total_credits }`.
 - `GET /api/credits`
   - Requires `Authorization: Bearer <usage_token>`.
+  - `usage_token` must not be passed in query parameters.
   - Returns current remaining and total credits for the current device token.
 - `GET /api/redeem/admin/codes`
   - Requires `Authorization: Bearer <admin_token>`.
@@ -171,7 +172,8 @@ The redemption system gates all image generation credits. Current v1 decisions:
   - Supports single and batch generation.
 - `POST /api/redeem/admin/codes/:id/disable`
   - Requires admin token.
-  - Disables a code.
+  - Only `available` codes can be disabled.
+  - Already redeemed codes must remain usable for their bound device token until credits are exhausted.
 - `GET /api/redeem/admin/prompts`
   - Requires admin token.
   - Lists prompt configuration for 色彩分析 / 发型分析 / 穿搭分析 / 妆容分析.
@@ -248,6 +250,14 @@ Current intended behavior:
 
 - Returns the stored job record.
 - Used by `?result=<job_id>` result-page recovery.
+
+### `DELETE /api/result/:id`
+
+Current intended behavior:
+
+- Requires `Authorization: Bearer <admin_token>`.
+- Deletes the stored job record and related local/OSS media.
+- This endpoint is for admin cleanup only; result links are not delete credentials.
 
 ## Model And Provider Decisions
 
@@ -381,6 +391,7 @@ If future work reintroduces text analysis, it must be documented here first, inc
 ## Environment Variables
 
 Secrets must never be committed. Use `apps/server/.env` locally and deployment environment variables in production.
+Private SSH keys, deploy keys, `.pem` files, and cloud credentials must never be committed. If such a key ever enters Git history, treat it as compromised and rotate it.
 
 Important server vars:
 
@@ -570,3 +581,33 @@ Recommended UI next step:
 - README should stay concise and link here instead of duplicating volatile state.
 - `.omx/plans/*` are historical planning artifacts, not the current source of truth unless explicitly referenced from this file.
 - Any change to model provider, API flow, environment variables, accepted UX behavior, or verification result must update this file.
+
+## Security Baseline Update (2026-05-10)
+
+This section records the security baseline hardening completed on 2026-05-10. Treat these items as current collaboration constraints, not optional suggestions.
+
+Implemented changes:
+
+1. Result deletion authorization tightened:
+   - `DELETE /api/result/:id` now requires `Authorization: Bearer <admin_token>`.
+   - Result URL or `job_id` alone must never be treated as delete credentials.
+2. Credits token transport tightened:
+   - `GET /api/credits` accepts only `Authorization: Bearer <usage_token>`.
+   - Passing `usage_token` in query parameters is disallowed.
+3. Redeem-code disable semantics tightened:
+   - `POST /api/redeem/admin/codes/:id/disable` can disable only `available` codes.
+   - Already redeemed codes must remain usable for the bound device token until credits are exhausted.
+4. Repository key hygiene tightened:
+   - Committed private key `Key.pem` removed from Git tracking.
+   - `.gitignore` now includes `*.pem`.
+5. ECS SSH key rotation executed:
+   - Target host: `root@182.92.106.69`.
+   - Old leaked RSA key access revoked.
+   - New operational key verified: `~/.ssh/facemirror_ecs_20260510_rsa`.
+
+Collaboration guardrails:
+
+- Do not reintroduce unauthenticated delete endpoints.
+- Do not add token-in-query behavior for bearer-style credentials.
+- Do not store deploy/private keys in repository paths.
+- Any future security regression or policy exception must be documented in this section and `docs/DEPLOYMENT.md` in the same change set.

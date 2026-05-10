@@ -373,11 +373,30 @@ export async function disableRedeemCode(id: string) {
         SET status = 'disabled',
             disabled_at = COALESCE(disabled_at, $2)
         WHERE id = $1
+          AND status = 'available'
         RETURNING *
       `,
       [id, new Date().toISOString()]
     );
-    return result.rows[0] ? toAdminCode(rowToRecord(result.rows[0])) : null;
+    if (result.rows[0]) {
+      return {
+        ok: true as const,
+        code: toAdminCode(rowToRecord(result.rows[0]))
+      };
+    }
+
+    const existing = await query<RedeemCodeRow>("SELECT * FROM redeem_codes WHERE id = $1 LIMIT 1", [id]);
+    if (!existing.rows[0]) {
+      return {
+        ok: false as const,
+        reason: "not_found" as const
+      };
+    }
+
+    return {
+      ok: false as const,
+      reason: "not_available" as const
+    };
   }
 
   return withStoreLock(async () => {
@@ -385,16 +404,26 @@ export async function disableRedeemCode(id: string) {
     const record = store.codes.find((entry) => entry.id === id) ?? null;
 
     if (!record) {
-      return null;
+      return {
+        ok: false as const,
+        reason: "not_found" as const
+      };
     }
 
-    if (record.status !== "disabled") {
-      record.status = "disabled";
-      record.disabledAt = new Date().toISOString();
+    if (record.status !== "available") {
+      return {
+        ok: false as const,
+        reason: "not_available" as const
+      };
     }
 
+    record.status = "disabled";
+    record.disabledAt = new Date().toISOString();
     await saveStore(store);
-    return toAdminCode(record);
+    return {
+      ok: true as const,
+      code: toAdminCode(record)
+    };
   });
 }
 

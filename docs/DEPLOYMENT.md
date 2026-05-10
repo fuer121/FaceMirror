@@ -220,7 +220,52 @@ When single-server files are no longer enough:
 - Set `STORAGE_DRIVER=oss` and `ALIYUN_OSS_*` to move uploads/renders to OSS.
 - Keep this ECS minimal plan as the v1 baseline until the need for multi-instance scaling is real.
 
-## 11. Standard Iteration Workflow (Test + Production Coexistence)
+## 11. SSH Key Rotation After Leakage
+
+If any SSH private key was ever committed to Git, treat it as compromised immediately.
+
+Required actions:
+
+1. Stop tracking the key in Git and ensure `*.pem` is ignored.
+2. Generate a brand-new key pair locally:
+
+```bash
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/facemirror_ecs_20260510_rsa -C "facemirror-ecs-20260510-rsa"
+chmod 600 ~/.ssh/facemirror_ecs_20260510_rsa
+chmod 644 ~/.ssh/facemirror_ecs_20260510_rsa.pub
+```
+
+3. Add the new public key to the ECS target account before removing the old one:
+
+```bash
+mkdir -p ~/.ssh
+cat ~/.ssh/facemirror_ecs_20260510_rsa.pub >> ~/.ssh/authorized_keys
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+```
+
+4. Verify login with the new key from your local machine:
+
+```bash
+ssh -i ~/.ssh/facemirror_ecs_20260510_rsa <user>@<ecs-public-ip>
+```
+
+5. Remove the old compromised public key from `~/.ssh/authorized_keys` on ECS.
+6. Delete the leaked private key from local workspaces and downloads after the new key is verified:
+
+```bash
+rm -f /path/to/old/Key.pem
+```
+
+7. If the leaked key was also reused for GitHub Deploy Keys, bastion hosts, CI runners, or any other servers, rotate those entries too. Do not reuse SSH keys across systems.
+
+Rotation note from current production-like environment:
+
+- During 2026-05-10 rotation on ECS (`root@182.92.106.69`), `ed25519` login was not accepted by server policy.
+- `rsa-4096` key was accepted and verified, then the leaked old RSA key was revoked.
+- For this project's ECS baseline, prefer `rsa-4096` unless server-side SSH policy is explicitly updated and revalidated.
+
+## 12. Standard Iteration Workflow (Test + Production Coexistence)
 
 This section is the canonical deployment workflow for feature iteration under coexistence of local test and ECS production.
 
