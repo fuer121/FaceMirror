@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import type {
   AdminRedeemCode,
   AnalyticsEventRecord,
@@ -25,6 +25,11 @@ import {
   renderPoster,
   updateAdminPrompt
 } from "./api";
+import colorIconAsset from "./access/icons/web/color-ui.png";
+import hairIconAsset from "./access/icons/web/hair-ui.png";
+import makeupIconAsset from "./access/icons/web/Pretend-ui.png";
+import mascotAsset from "./access/mascot/web/mascot-ui-transparent.png";
+import styleIconAsset from "./access/icons/web/OOTD-ui.png";
 import { compressImage } from "./utils";
 
 type Stage = "idle" | "ready" | "analyzing" | "rendering" | "done" | "error";
@@ -51,6 +56,8 @@ const capabilityCards = [
     id: "color",
     code: "COLOR",
     icon: "palette",
+    iconAsset: colorIconAsset,
+    iconRatio: "square",
     title: "色彩分析",
     status: "当前可用",
     description: "生成适合色、不适合色与个人色彩报告。",
@@ -61,7 +68,9 @@ const capabilityCards = [
     id: "hair",
     code: "HAIR",
     icon: "hair",
-    title: "发型分析",
+    iconAsset: hairIconAsset,
+    iconRatio: "square",
+    title: "发型推荐",
     status: "当前可用",
     description: "识别脸型比例，推荐发长、刘海和卷度方向。",
     resultTitle: "生成发型建议",
@@ -71,7 +80,9 @@ const capabilityCards = [
     id: "style",
     code: "STYLE",
     icon: "style",
-    title: "穿搭分析",
+    iconAsset: styleIconAsset,
+    iconRatio: "wide",
+    title: "风格诊断",
     status: "当前可用",
     description: "结合肤色与气质，输出场景化穿搭建议。",
     resultTitle: "生成穿搭方案",
@@ -81,6 +92,8 @@ const capabilityCards = [
     id: "makeup",
     code: "MAKEUP",
     icon: "makeup",
+    iconAsset: makeupIconAsset,
+    iconRatio: "wide",
     title: "妆容建议",
     status: "当前可用",
     description: "按场景输出底妆、眼妆和唇色方向。",
@@ -91,6 +104,8 @@ const capabilityCards = [
   id: AnalysisMode;
   code: string;
   icon: IconName;
+  iconAsset: string;
+  iconRatio: "square" | "wide";
   title: string;
   status: string;
   description: string;
@@ -783,13 +798,13 @@ export default function App() {
   const [redeemMessage, setRedeemMessage] = useState("");
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [shouldContinueAfterRedeem, setShouldContinueAfterRedeem] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const stageCopy = useMemo(() => getStageCopy(stage), [stage]);
   const previewUrl = useMemo(() => (selectedFile ? URL.createObjectURL(selectedFile) : null), [selectedFile]);
-  const activeCapability = useMemo(
-    () => capabilityCards.find((card) => card.id === selectedMode) ?? capabilityCards[0],
-    [selectedMode]
-  );
+  const generatedResultImage = result?.poster_url && result.feature === selectedMode ? result.poster_url : null;
+  const hasGeneratedResult = Boolean(generatedResultImage);
+  const showPreviewState = Boolean(previewUrl) && !hasGeneratedResult;
 
   useEffect(() => {
     return () => {
@@ -906,6 +921,7 @@ export default function App() {
 
   async function handleAnalyze() {
     if (!selectedFile) {
+      uploadInputRef.current?.click();
       return;
     }
 
@@ -966,14 +982,30 @@ export default function App() {
       <div className="grain" />
       <main className="app-frame">
         <section className="beauty-console" id="upload">
+          <div className="mobile-topbar" aria-label="应用状态">
+            <div className="brand-chip">
+              <span aria-hidden="true">●</span>
+              <strong>FaceMirror</strong>
+            </div>
+            <div className="credit-chip" aria-label="剩余生成次数">
+              <span aria-hidden="true">★</span>
+              {credits ? `剩余 ${credits.remaining_credits} 次` : "待兑换"}
+            </div>
+          </div>
+
           <div className="console-header">
             <div className="hero-copy">
-              <h1>
-                你的个人
-                <span className="hero-inline-pill" aria-hidden="true" />
-                美学分析
-              </h1>
-              <p>AI 智能分析，发现更美的你</p>
+              <h1>你好，美丽的你</h1>
+              <p>AI 智能分析，发现你的专属之美</p>
+            </div>
+
+            <div className="mascot-scene" aria-hidden="true">
+              <span className="charm charm-star">★</span>
+              <span className="charm charm-ring" />
+              <span className="charm charm-heart" />
+              <div className="mascot-asset">
+                <img className="mascot-image" src={mascotAsset} alt="" />
+              </div>
             </div>
           </div>
 
@@ -988,9 +1020,9 @@ export default function App() {
                   onClick={() => handleModeChange(card.id)}
                   type="button"
                 >
-                  <i aria-hidden="true">
-                    <Icon name={card.icon} />
-                  </i>
+                  <span className={`mode-icon-art mode-icon-art-${card.iconRatio}`} aria-hidden="true">
+                    <img src={card.iconAsset} alt="" />
+                  </span>
                   <span>{card.title}</span>
                 </button>
               );
@@ -998,12 +1030,19 @@ export default function App() {
           </div>
 
           <div className="console-stage">
-            <div className={`result-canvas${stage === "analyzing" || stage === "rendering" ? " is-breathing" : ""}`}>
-              <div className="theme-mark" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
+            <input
+              accept="image/png,image/jpeg"
+              className="cta-file-input"
+              ref={uploadInputRef}
+              type="file"
+              onChange={handleFileChange}
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <div
+              className={`result-preview-card${stage === "analyzing" || stage === "rendering" ? " is-breathing" : ""}${hasGeneratedResult ? " is-generated" : " is-empty"}`}
+            >
+              <div className="result-preview-glow" aria-hidden="true" />
               {stage === "analyzing" || stage === "rendering" ? (
                 <svg className="flow-lines" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
                   <path d="M-8 25 C 18 8, 36 10, 58 25 S 93 43, 108 22" />
@@ -1012,10 +1051,10 @@ export default function App() {
                 </svg>
               ) : null}
 
-              {result?.poster_url && result.feature === selectedMode ? (
-                <div className="poster-panel">
-                  <a className="poster-link" href={result.poster_url} target="_blank" rel="noreferrer" aria-label="查看结果大图">
-                    <img className="poster-image" src={result.poster_url} alt="分析海报" />
+              {hasGeneratedResult ? (
+                <div className="generated-result-shell">
+                  <a className="generated-result-link" href={generatedResultImage ?? ""} target="_blank" rel="noreferrer" aria-label="查看结果大图">
+                    <img className="generated-result-image" src={generatedResultImage ?? ""} alt="分析结果预览图" />
                   </a>
                 </div>
               ) : stage === "error" ? (
@@ -1026,70 +1065,66 @@ export default function App() {
                   </div>
                 </div>
               ) : (
-                <div className="result-waiting">
-                  <p>等待生成</p>
+                <div className={`empty-preview-state${showPreviewState ? " has-local-preview" : ""}`} aria-label="结果预览占位区">
+                  {showPreviewState ? (
+                    <div className="local-preview-scene">
+                      <img className="local-preview-image" src={previewUrl ?? ""} alt="待分析照片预览" />
+                      <div className="local-preview-note">
+                        <strong>{stageCopy.title}</strong>
+                        <span>{stageCopy.description}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="preview-orb preview-orb-left" aria-hidden="true" />
+                      <div className="preview-orb preview-orb-right" aria-hidden="true" />
+                      <div className="preview-placeholder" aria-hidden="true">
+                        <span className="preview-placeholder-frame" />
+                        <span className="preview-placeholder-spark" />
+                      </div>
+                      <strong>分析结果将在这里展示</strong>
+                      <p>选择分析模式并上传照片后，即可生成你的专属结果图</p>
+                    </>
+                  )}
                 </div>
               )}
             </div>
 
-            {previewUrl ? (
-              <div className="selected-preview">
-                <label className="preview-thumb" aria-label="重新上传照片">
-                  <input accept="image/png,image/jpeg" type="file" onChange={handleFileChange} />
-                  <img src={previewUrl} alt="已选择照片预览" />
-                </label>
-                <div className="preview-copy">
-                  <strong>已上传照片</strong>
-                  <span>单人正脸 · 自然光 · 小于 10MB</span>
-                </div>
-                <label className="preview-action" aria-label="重新上传照片">
-                  <input accept="image/png,image/jpeg" type="file" onChange={handleFileChange} />
-                  <span aria-hidden="true">
-                    <Icon name="refresh" />
-                  </span>
-                  <small>更换照片</small>
-                </label>
-              </div>
-            ) : (
-              <div className="upload-controls">
-                <label className="upload-pill">
-                  <input accept="image/png,image/jpeg" type="file" onChange={handleFileChange} />
-                  <span className="upload-symbol" aria-hidden="true" />
-                  <span className="upload-copy">
-                    <strong>上传照片</strong>
-                    <small>单人正脸 · 自然光 · 小于 10MB</small>
-                  </span>
-                </label>
-              </div>
-            )}
-
             <button
-              className="primary-button"
-              disabled={!selectedFile || stage === "analyzing" || stage === "rendering"}
+              className={`primary-button${!selectedFile ? " is-upload-cta" : ""}`}
+              disabled={stage === "analyzing" || stage === "rendering"}
               onClick={handleAnalyze}
             >
               <span aria-hidden="true">
                 <Icon name={stage === "analyzing" || stage === "rendering" ? "loading" : "sparkle"} />
               </span>
-              {stage === "analyzing" ? "分析中..." : stage === "rendering" ? "出图中..." : activeCapability.resultTitle}
+              {stage === "analyzing"
+                ? "分析中..."
+                : stage === "rendering"
+                  ? "出图中..."
+                  : !selectedFile
+                    ? "上传照片 · 开始分析"
+                    : "开始分析"}
             </button>
-            <p className="credit-note">
-              {credits ? `剩余 ${credits.remaining_credits} 次生成` : "输入兑换码后开始生成"}
-              <button
-                type="button"
-                onClick={() => {
-                  setShouldContinueAfterRedeem(false);
-                  setRedeemMessage("");
-                  setIsRedeemOpen(true);
-                }}
-              >
-                兑换
-              </button>
-            </p>
-            <p className="privacy-note">
-              <Icon name="shield" />
-              你的照片仅用于分析，24 小时后自动删除
-            </p>
+            <div className="footer-meta">
+              <p className="credit-note">
+                {credits ? `剩余 ${credits.remaining_credits} 次生成` : "输入兑换码后开始生成"}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShouldContinueAfterRedeem(false);
+                    setRedeemMessage("");
+                    setIsRedeemOpen(true);
+                  }}
+                >
+                  兑换
+                </button>
+              </p>
+              <p className="privacy-note">
+                <Icon name="shield" />
+                你的照片仅用于分析，24 小时后自动删除
+              </p>
+            </div>
           </div>
         </section>
       </main>

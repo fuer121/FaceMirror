@@ -30,8 +30,8 @@ Current supported feature modules:
 - Remote repository: `git@github.com:fuer121/FaceMirror.git`
 - Main branch: `main`
 - Last pushed main baseline: `4a81a43 feat: refine beauty report flow and UI`
-- Current feature branch: `codex/security-baseline-fixes`
-- Current feature work: Aliyun ECS minimal single-server deployment with local file persistence and H5 local user state.
+- Current feature branch: `feature/UI_Redesign`
+- Current feature work: mobile-first homepage visual redesign on top of the existing upload -> redeem -> analyze -> render flow.
 - Before any new feature work, check `git status -sb` and preserve unrelated user changes.
 
 ## Architecture
@@ -536,21 +536,20 @@ This self-test did not call the paid image-generation endpoint.
 
 ## Current UI Direction
 
-Current accepted UI reference: `/Users/fuer/.codex/generated_images/019dc1e9-051a-7470-8ec3-a3f436058a19/ig_0365980f35f8165b0169ef8f0ead3c8191a9f45345e424f40d.png`.
+Current accepted UI reference: `/Users/fuer/.codex/generated_images/019e1001-4e73-7800-aa6c-c6af4978b5c4/ig_0a7a667efc15776e016a003407d73081919be56e88fc40842c.png`.
 
 Implementation target:
 
-- Overall surface: clean white mobile shell with soft cream/blue cosmetic illustration atmosphere.
-- Header: centered Chinese serif title `你的个人美学分析` and subtitle `AI 智能分析，发现更美的你`; no visible FaceMirror eyebrow in the first viewport.
-- Mode cards: compact horizontal cards with line-art icon and title in a left-right structure. Selected card is wider, blue-tinted, and shadowed.
-- Result canvas: large rounded illustration panel with pastel color waves and face-contour atmosphere. Empty color-analysis state should use simple small text `生成结果 / AI 分析将显示在这里` directly on the canvas, without an inner card or extra plus/sparkle mark, plus subtle mystery/anticipation motion.
-- Unavailable feature canvas: keep the canvas visually clean and show only `敬请期待`; do not add an inner card or long explanatory copy inside the canvas.
-- Result image interaction: do not show separate `查看结果图`, `复制链接`, or `约 N 小时内可回看` controls below the report. The report image itself is the large-image entry; users can open/save from the image.
-- Upload state: use a native-client-like horizontal glass card, not a web-form-looking upload control. Avoid SVG component icons in the upload card. Before upload, show a soft photo slot, `上传照片`, constraints, and a compact `选择照片` action. After upload, show thumbnail, title `已上传照片`, constraints, and a compact native-feeling re-upload action; do not show the local file name.
-- Primary CTA: large blue pill button with white serif text and sparkle icon.
-- Privacy text: bottom compact line `你的照片仅用于分析，24 小时后自动删除`.
+- Overall surface: mobile app mockup feeling, pale sky-blue page background, milky white rounded phone shell, soft 3D toy-like depth, but with a tighter single-screen rhythm.
+- Header: top brand chip `FaceMirror`, credit chip, left-aligned Chinese serif title `你的个人美学分析`, subtitle `AI 智能分析，发现更美的你`, and one compact mascot illustration as decoration only.
+- Mode controls: four compact icon-first mode cards for `色彩分析` / `发型分析` / `穿搭分析` / `妆容建议`; selected state uses soft blue fill and stronger shadow.
+- Empty result/upload area: one large rounded white upload panel with dashed inner border, upload icon, title `上传照片`, and short JPG/PNG guidance.
+- Primary CTA: one large butter-yellow button with white text and sparkle icon; disabled state should be clearly muted but still visually aligned.
+- Supporting information: keep only the compact credit line and privacy line under the main CTA.
+- Result image interaction: generated report image remains the only large-image entry; users can open/save from the image.
+- Interaction constraint: do not introduce fake bottom navigation, secondary tabs, pseudo-dashboard cards, or other redundant feature entrances on this page.
 
-UI changes should preserve the current workflow and only alter the visual/interaction layer unless this document is updated first.
+UI changes should preserve the current upload -> redeem -> analyze -> render workflow and only alter the visual/interaction layer unless this document is updated first.
 
 ## Known Issues And Constraints
 
